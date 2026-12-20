@@ -14,13 +14,22 @@ jobs:
   build-and-test:
     name: Build and Test (Ubuntu)
     runs-on: ubuntu-24.04
-    if: hashFiles('CMakeLists.txt') != ''
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check CMakeLists.txt
+        id: check
+        run: |
+          if [ -f CMakeLists.txt ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
+        if: steps.check.outputs.available == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -31,6 +40,7 @@ jobs:
             libgtest-dev
 
       - name: Configure
+        if: steps.check.outputs.available == 'true'
         env:
           CC: clang
           CXX: clang++
@@ -40,7 +50,9 @@ jobs:
             -DBUILD_TESTING=ON
 
       - name: Build
+        if: steps.check.outputs.available == 'true'
         run: cmake --build build --parallel
 
       - name: Test
+        if: steps.check.outputs.available == 'true'
         run: ctest --test-dir build --output-on-failure
