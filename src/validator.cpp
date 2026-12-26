@@ -47,45 +47,66 @@ public:
             if (parts < 2 || parts > 8 || value.find_first_of(" \\/:*?\"<>|\t\r\n") != std::string::npos) valid = false;
             if (!valid) error(id, "PackageIdentifier must contain 2 to 8 valid dot-separated parts.");
         }
-        const auto installers = root["Installers"];
-        if (!installers || !installers.IsSequence() || installers.size() != 1) {
-            error(installers ? installers : root, "Singleton Installers must contain exactly one entry.");
-        } else if (!installers[0].IsMap()) {
-            error(installers[0], "Installer must be a mapping.");
-        } else {
-            const auto installer = installers[0];
-            for (const auto& key : {"Architecture", "InstallerUrl", "InstallerSha256"}) {
-                required_scalar(installer, key);
-            }
-            const auto hash = installer["InstallerSha256"];
-            if (hash && hash.IsScalar()) {
-                const auto& value = hash.Scalar();
-                if (value.size() != 64 || !std::all_of(value.begin(), value.end(), [](unsigned char c) {
-                        return std::isxdigit(c) != 0;
-                    })) {
-                    error(hash, "InstallerSha256 must contain 64 hexadecimal characters.");
-                }
-            }
-            const auto url = installer["InstallerUrl"];
-            if (url && url.IsScalar()) {
-                auto value = url.Scalar();
-                std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-                    return static_cast<char>(std::tolower(c));
-                });
-                if (!(value.starts_with("https://") && value.size() > 8) &&
-                    !(value.starts_with("http://") && value.size() > 7)) {
-                    error(url, "InstallerUrl must start with http:// or https:// and contain a host.");
-                }
-            }
-            const auto arch = installer["Architecture"];
-            constexpr std::array<std::string_view, 5> values{"x86", "x64", "arm", "arm64", "neutral"};
-            if (arch && arch.IsScalar() &&
-                std::find(values.begin(), values.end(), arch.Scalar()) == values.end()) {
-                error(arch, "Architecture must be x86, x64, arm, arm64, or neutral.");
-            }
-        }
+        validate_installers(root, true);
         return std::move(diagnostics_);
     }
+
+    void validate_installers(const YAML::Node& root, bool singleton) {
+        const auto installers = root["Installers"];
+        if (!installers || !installers.IsSequence() || installers.size() == 0 ||
+            installers.size() > (singleton ? 1u : 1024u)) {
+            error(installers ? installers : root, singleton
+                ? "Singleton Installers must contain exactly one entry."
+                : "Installers must contain 1 to 1024 entries.");
+            return;
+        }
+        for (const auto& installer : installers) {
+            if (!installer.IsMap()) {
+                error(installer, "Installer must be a mapping.");
+                continue;
+            }
+
+        for (const auto& key : {"Architecture", "InstallerUrl", "InstallerSha256"}) {
+            required_scalar(installer, key);
+        }
+        const auto hash = installer["InstallerSha256"];
+        if (hash && hash.IsScalar()) {
+            const auto& value = hash.Scalar();
+            if (value.size() != 64 || !std::all_of(value.begin(), value.end(), [](unsigned char c) {
+                    return std::isxdigit(c) != 0;
+                })) {
+                error(hash, "InstallerSha256 must contain 64 hexadecimal characters.");
+            }
+        }
+        const auto url = installer["InstallerUrl"];
+        if (url && url.IsScalar()) {
+            auto value = url.Scalar();
+            std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
+                return static_cast<char>(std::tolower(c));
+            });
+            if (!(value.starts_with("https://") && value.size() > 8) &&
+                !(value.starts_with("http://") && value.size() > 7)) {
+                error(url, "InstallerUrl must start with http:// or https:// and contain a host.");
+            }
+        }
+        const auto arch = installer["Architecture"];
+        constexpr std::array<std::string_view, 5> values{"x86", "x64", "arm", "arm64", "neutral"};
+        if (arch && arch.IsScalar() &&
+            std::find(values.begin(), values.end(), arch.Scalar()) == values.end()) {
+            error(arch, "Architecture must be x86, x64, arm, arm64, or neutral.");
+        }
+        }
+    }
+
+    void require_fields(const YAML::Node& root, std::initializer_list<const char*> fields) {
+        for (const auto key : fields) required_scalar(root, key);
+    }
+
+    void report(const YAML::Node& node, std::string message) {
+        error(node, std::move(message));
+    }
+
+    std::vector<Diagnostic> finish() { return std::move(diagnostics_); }
 
 private:
     void required_scalar(const YAML::Node& parent, const char* key) {
@@ -111,6 +132,72 @@ private:
 std::vector<Diagnostic> validate_singleton(const YAML::Node& document,
                                            const std::filesystem::path& source) {
     return Validator(source).run(document);
+}
+
+std::vector<Diagnostic> validate_manifest_set(const std::vector<ManifestDocument>& documents) {
+    std::vector<Diagnostic> diagnostics;
+    std::size_t versions = 0, installers = 0, defaults = 0;
+    std::string identifier, package_version, default_locale;
+    std::vector<std::pair<std::string, const ManifestDocument*>> locales;
+    for (const auto& document : documents) {
+        const auto& root = document.root;
+        Validator validator(document.source);
+        if (!root.IsMap()) {
+            validator.report(root, "Expected a manifest mapping.");
+        } else {
+            validator.require_fields(root, {"PackageIdentifier", "PackageVersion", "ManifestType", "ManifestVersion"});
+            const auto scalar = [&root](const char* key) -> std::string {
+                const auto value = root[key];
+                return value && value.IsScalar() ? value.Scalar() : "";
+            };
+            const auto type = scalar("ManifestType");
+            const auto id = scalar("PackageIdentifier");
+            const auto version = scalar("PackageVersion");
+            if (identifier.empty()) identifier = id;
+            if (package_version.empty()) package_version = version;
+            if (!id.empty() && id != identifier) validator.report(root["PackageIdentifier"], "PackageIdentifier differs across files.");
+            if (!version.empty() && version != package_version) validator.report(root["PackageVersion"], "PackageVersion differs across files.");
+            if (scalar("ManifestVersion") != "1.10.0") validator.report(root, "Supported ManifestVersion is 1.10.0.");
+            if (type == "version") {
+                ++versions;
+                validator.require_fields(root, {"DefaultLocale"});
+                default_locale = scalar("DefaultLocale");
+            } else if (type == "installer") {
+                ++installers;
+                validator.validate_installers(root, false);
+            } else if (type == "defaultLocale" || type == "locale") {
+                validator.require_fields(root, {"PackageLocale"});
+                const auto locale = scalar("PackageLocale");
+                locales.emplace_back(locale, &document);
+                if (type == "defaultLocale") {
+                    ++defaults;
+                    validator.require_fields(root, {"Publisher", "PackageName", "License", "ShortDescription"});
+                }
+            } else {
+                validator.report(root, "Expected version, installer, defaultLocale, or locale ManifestType.");
+            }
+        }
+        auto current = validator.finish();
+        diagnostics.insert(diagnostics.end(), current.begin(), current.end());
+    }
+    if (versions != 1 || installers != 1 || defaults != 1) {
+        diagnostics.push_back({Severity::error, "RG201", {}, 0, 0,
+            "A manifest directory must contain exactly one version, installer, and defaultLocale file."});
+    }
+    std::vector<std::string> seen;
+    for (const auto& [locale, document] : locales) {
+        if (locale.empty()) continue;
+        const bool is_default = document->root["ManifestType"].Scalar() == "defaultLocale";
+        if (is_default) {
+            if (locale != default_locale) diagnostics.push_back({Severity::error, "RG201", document->source, 0, 0,
+                "DefaultLocale must match the default locale file's PackageLocale."});
+        }
+        if (std::find(seen.begin(), seen.end(), locale) != seen.end()) {
+            diagnostics.push_back({Severity::error, "RG201", document->source, 0, 0, "Duplicate PackageLocale."});
+        }
+        seen.push_back(locale);
+    }
+    return diagnostics;
 }
 
 } // namespace release_guard

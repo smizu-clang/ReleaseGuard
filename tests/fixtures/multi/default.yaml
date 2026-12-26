@@ -1,0 +1,9 @@
+PackageIdentifier: Example.App
+PackageVersion: 1.0
+PackageLocale: en-US
+Publisher: Example
+PackageName: App
+License: MIT
+ShortDescription: Example application
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

@@ -4,7 +4,7 @@ A cross-platform C++ tool for validating WinGet package manifests. The project i
 
 ## Current functionality
 
-The CLI supports help, version output, and `validate FILE` for a subset of the WinGet singleton 1.10.0 schema. See [validation coverage](docs/validation-rules.md). Multi-file manifests are not supported yet.
+The CLI supports help, version output, and `validate FILE` for a subset of the WinGet singleton 1.10.0 schema. See [validation coverage](docs/validation-rules.md). Directory input also supports basic multi-file checks.
 
 ## Build
 
@@ -16,7 +16,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Run `build/release-guard --help`, `build/release-guard --version`, or `build/release-guard validate manifest.yaml`. Exit codes are 0 for success, 1 for validation errors, and 2 for usage or file errors. On Windows, use the executable path appropriate to your build directory.
+Run `build/release-guard --help`, `build/release-guard --version`, or `build/release-guard validate PATH`. Exit codes are 0 for success, 1 for validation errors, and 2 for usage or file errors. On Windows, use the executable path appropriate to your build directory.
 
 ## License
 
@@ -30,7 +30,7 @@ ReleaseGuard は WinGet マニフェストを検証するクロスプラット�
 
 ## 現在の機能
 
-ヘルプ、バージョン表示、`validate FILE` に対応しています。WinGet singleton 1.10.0 の一部のルールを検証します。複数ファイル形式は未対応です。検証範囲は [文書](docs/validation-rules.md) を参照してください。終了コードは成功 0、検証エラー 1、引数またはファイルエラー 2 です。
+ヘルプ、バージョン表示、`validate FILE` に対応しています。WinGet singleton 1.10.0 の一部のルールを検証します。ディレクトリ入力で複数ファイル形式の基本検証にも対応しています。検証範囲は [文書](docs/validation-rules.md) を参照してください。終了コードは成功 0、検証エラー 1、引数またはファイルエラー 2 です。
 
 ## ビルド
 

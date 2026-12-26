@@ -57,3 +57,39 @@ TEST(Singleton, RejectsMalformedInstallerValues) {
     root["Installers"][0]["InstallerUrl"] = "file.txt";
     EXPECT_EQ(release_guard::validate_singleton(root).size(), 2u);
 }
+
+#include "release_guard/yaml_loader.hpp"
+
+namespace {
+std::vector<release_guard::ManifestDocument> sample_set() {
+    std::vector<release_guard::ManifestDocument> documents;
+    const auto directory = std::filesystem::path(__FILE__).parent_path() / "fixtures" / "multi";
+    for (const auto name : {"version.yaml", "default.yaml", "installer.yaml"}) {
+        const auto path = directory / name;
+        const auto loaded = release_guard::load_yaml(path);
+        if (loaded.document) documents.push_back({path, *loaded.document});
+    }
+    return documents;
+}
+}
+
+TEST(ManifestSet, AcceptsBasicSet) {
+    const auto documents = sample_set();
+    ASSERT_EQ(documents.size(), 3u);
+    EXPECT_TRUE(release_guard::validate_manifest_set(documents).empty());
+}
+
+TEST(ManifestSet, ReportsMissingAndDuplicateTypes) {
+    auto documents = sample_set();
+    ASSERT_EQ(documents.size(), 3u);
+    documents[0] = documents[1];
+    EXPECT_FALSE(release_guard::validate_manifest_set(documents).empty());
+}
+
+TEST(ManifestSet, ReportsInconsistentFields) {
+    auto documents = sample_set();
+    ASSERT_EQ(documents.size(), 3u);
+    documents[1].root["PackageLocale"] = "fr-FR";
+    documents[2].root["PackageVersion"] = "2.0";
+    EXPECT_EQ(release_guard::validate_manifest_set(documents).size(), 2u);
+}
