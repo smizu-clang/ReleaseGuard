@@ -1,60 +1,43 @@
 # ReleaseGuard
 
-A cross-platform WinGet manifest validation tool written in C++.
+A cross-platform C++ tool for validating WinGet package manifests. The project is under development.
 
-ReleaseGuard aims to make validating and reviewing WinGet manifests
-easier and more reliable.
+## Current functionality
 
-## Features
+The CLI supports help, version output, and `validate FILE` for a subset of the WinGet singleton 1.10.0 schema. See [validation coverage](docs/validation-rules.md). Multi-file manifests are not supported yet.
 
-Features and supported validation rules are currently under development.
+## Build
 
-## Supported Platforms
+Requirements are a C++26 compiler, CMake 3.30 or newer, Ninja, yaml-cpp and GoogleTest with their CMake package configurations.
 
-- Windows
-- Linux
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
 
-## Requirements
-
-- C++26 compatible compiler
-- CMake
-- Ninja
-- yaml-cpp
-- GoogleTest
+Run `build/release-guard --help`, `build/release-guard --version`, or `build/release-guard validate manifest.yaml`. Exit codes are 0 for success, 1 for validation errors, and 2 for usage or file errors. On Windows, use the executable path appropriate to your build directory.
 
 ## License
 
-This project is licensed under the Apache License 2.0.
-See [LICENSE](LICENSE) for details.
+Apache License 2.0. See [LICENSE](LICENSE).
 
 ---
 
 # ReleaseGuard（日本語）
 
-ReleaseGuardは、C++で開発するクロスプラットフォーム対応の
-WinGetマニフェスト検証ツールです。
+ReleaseGuard は WinGet マニフェストを検証するクロスプラットフォーム対応の C++ CLI です。現在開発中です。
 
-WinGetマニフェストの検証やレビューを、より簡単かつ確実に
-行えるようにすることを目指しています。
+## 現在の機能
 
-## 機能
+ヘルプ、バージョン表示、`validate FILE` に対応しています。WinGet singleton 1.10.0 の一部のルールを検証します。複数ファイル形式は未対応です。検証範囲は [文書](docs/validation-rules.md) を参照してください。終了コードは成功 0、検証エラー 1、引数またはファイルエラー 2 です。
 
-現在、機能および対応する検証ルールを開発中です。
+## ビルド
 
-## 対応プラットフォーム
+C++26 対応コンパイラ、CMake 3.30 以降、Ninja、CMake パッケージ設定を含む yaml-cpp と GoogleTest が必要です。yaml-cpp は YAML 読み込み機能の追加時に必要になります。
 
-- Windows
-- Linux
-
-## 必要環境
-
-- C++26対応コンパイラ
-- CMake
-- Ninja
-- yaml-cpp
-- GoogleTest
+上記のコマンドでビルドとテストを実行できます。
 
 ## ライセンス
 
-本プロジェクトはApache License 2.0の下で公開されています。
-詳細は[LICENSE](LICENSE)を参照してください。
+Apache License 2.0 です。[LICENSE](LICENSE) を参照してください。

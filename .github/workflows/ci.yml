@@ -34,10 +34,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             clang \
-            cmake \
+            python3-venv \
             ninja-build \
             libyaml-cpp-dev \
             libgtest-dev
+          python3 -m venv "$RUNNER_TEMP/cmake-env"
+          "$RUNNER_TEMP/cmake-env/bin/pip" install cmake==4.2.3
+          echo "$RUNNER_TEMP/cmake-env/bin" >> "$GITHUB_PATH"
 
       - name: Configure
         if: steps.check.outputs.available == 'true'

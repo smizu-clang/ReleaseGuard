@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.30)
+project(ReleaseGuard VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+include(CTest)
+find_package(yaml-cpp CONFIG REQUIRED)
+
+add_library(release_guard_cli src/cli.cpp)
+target_include_directories(release_guard_cli PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(release_guard_cli PUBLIC cxx_std_26)
+set_target_properties(release_guard_cli PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_definitions(release_guard_cli PRIVATE RELEASE_GUARD_VERSION="${PROJECT_VERSION}")
+
+add_library(release_guard_manifest src/diagnostic.cpp src/yaml_loader.cpp src/validator.cpp)
+target_include_directories(release_guard_manifest PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(release_guard_manifest PUBLIC cxx_std_26)
+set_target_properties(release_guard_manifest PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(release_guard_manifest PUBLIC yaml-cpp)
+
+add_executable(release-guard src/main.cpp)
+target_link_libraries(release-guard PRIVATE release_guard_cli release_guard_manifest)
+target_link_libraries(release_guard_cli PRIVATE release_guard_manifest)
+
+if(BUILD_TESTING)
+    find_package(GTest CONFIG REQUIRED)
+    add_executable(release_guard_tests tests/cli_test.cpp tests/yaml_loader_test.cpp tests/validator_test.cpp)
+    target_link_libraries(release_guard_tests PRIVATE release_guard_cli release_guard_manifest GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(release_guard_tests)
+endif()
