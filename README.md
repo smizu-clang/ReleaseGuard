@@ -1,14 +1,26 @@
 # ReleaseGuard
 
-A cross-platform C++ tool for validating WinGet package manifests. The project is under development.
+A cross-platform C++ CLI for validating WinGet package manifests on Windows
+and Linux.
 
-## Current functionality
+## Usage
 
-The CLI supports help, version output, and `validate FILE` for a subset of the WinGet singleton 1.10.0 schema. See [validation coverage](docs/validation-rules.md). Directory input also supports basic multi-file checks.
+```sh
+release-guard --help
+release-guard validate manifest.yaml
+release-guard validate ./manifest-directory
+```
+
+ReleaseGuard supports schema-based checks for 1.28.0 and partial checks for
+1.10.0. Additional WinGet and community submission rules may apply.
+
+Read the [CLI guide](docs/cli.en.md) and [validation coverage](docs/validation-rules.md).
 
 ## Build
 
-Requirements are a C++26 compiler, CMake 3.30 or newer, Ninja, yaml-cpp and GoogleTest with their CMake package configurations.
+Requirements are a C++26-capable compiler (MSVC uses its latest language mode),
+CMake 3.30 or newer, Ninja, yaml-cpp and GoogleTest with CMake package
+configurations.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
@@ -16,28 +28,41 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Run `build/release-guard --help`, `build/release-guard --version`, or `build/release-guard validate PATH`. Exit codes are 0 for success, 1 for validation errors, and 2 for usage or file errors. On Windows, use the executable path appropriate to your build directory.
+On Windows, a Visual Studio generator can also be used. See
+[CI configuration](.github/workflows/ci.yml) for a vcpkg example.
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+ReleaseGuard is licensed under [Apache License 2.0](LICENSE). Bundled Microsoft
+schemas are distributed under the [MIT license](schemas/LICENSE-Microsoft.txt).
 
 ---
 
 # ReleaseGuard（日本語）
 
-ReleaseGuard は WinGet マニフェストを検証するクロスプラットフォーム対応の C++ CLI です。現在開発中です。
+ReleaseGuard は Windows と Linux で動作する WinGet マニフェスト検証 CLI です。
 
-## 現在の機能
+## 使い方
 
-ヘルプ、バージョン表示、`validate FILE` に対応しています。WinGet singleton 1.10.0 の一部のルールを検証します。ディレクトリ入力で複数ファイル形式の基本検証にも対応しています。検証範囲は [文書](docs/validation-rules.md) を参照してください。終了コードは成功 0、検証エラー 1、引数またはファイルエラー 2 です。
+```sh
+release-guard --help
+release-guard validate manifest.yaml
+release-guard validate ./manifest-directory
+```
+
+1.28.0 の公式スキーマに基づく検証と、1.10.0 の基本検証に対応しています。
+WinGet やコミュニティへの提出には追加要件が適用される場合があります。
+
+[CLI 使用ガイド](docs/cli.ja.md)と[検証範囲](docs/validation-rules.md)を参照してください。
 
 ## ビルド
 
-C++26 対応コンパイラ、CMake 3.30 以降、Ninja、CMake パッケージ設定を含む yaml-cpp と GoogleTest が必要です。yaml-cpp は YAML 読み込み機能の追加時に必要になります。
-
-上記のコマンドでビルドとテストを実行できます。
+C++26 対応コンパイラ（MSVC は最新言語モード）、CMake 3.30 以降、
+Ninja、yaml-cpp、GoogleTest が必要です。上記のビルドコマンドで
+ビルドとテストを実行できます。Windows の vcpkg 利用例は
+[CI 設定](.github/workflows/ci.yml)を参照してください。
 
 ## ライセンス
 
-Apache License 2.0 です。[LICENSE](LICENSE) を参照してください。
+ReleaseGuard は [Apache License 2.0](LICENSE) です。同梱の Microsoft
+スキーマには [MIT ライセンス](schemas/LICENSE-Microsoft.txt)が適用されます。

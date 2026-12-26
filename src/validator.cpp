@@ -1,4 +1,5 @@
 #include "release_guard/validator.hpp"
+#include "release_guard/schema_validator.hpp"
 
 #include <algorithm>
 #include <array>
@@ -28,7 +29,7 @@ public:
         }
         const auto version = root["ManifestVersion"];
         if (version && version.IsScalar() && version.Scalar() != "1.10.0") {
-            error(version, "Unsupported ManifestVersion. Supported version is 1.10.0.");
+            error(version, "Unsupported ManifestVersion. Supported versions are 1.10.0 and 1.28.0.");
         }
         const auto id = root["PackageIdentifier"];
         if (id && id.IsScalar()) {
@@ -131,13 +132,18 @@ private:
 
 std::vector<Diagnostic> validate_singleton(const YAML::Node& document,
                                            const std::filesystem::path& source) {
+    if (document.IsMap()) {
+        const auto version = document["ManifestVersion"];
+        if (version && version.IsScalar() && version.Scalar() == "1.28.0")
+            return validate_schema_128(document, "singleton", source);
+    }
     return Validator(source).run(document);
 }
 
 std::vector<Diagnostic> validate_manifest_set(const std::vector<ManifestDocument>& documents) {
     std::vector<Diagnostic> diagnostics;
     std::size_t versions = 0, installers = 0, defaults = 0;
-    std::string identifier, package_version, default_locale;
+    std::string identifier, package_version, default_locale, manifest_version;
     std::vector<std::pair<std::string, const ManifestDocument*>> locales;
     for (const auto& document : documents) {
         const auto& root = document.root;
@@ -145,33 +151,44 @@ std::vector<Diagnostic> validate_manifest_set(const std::vector<ManifestDocument
         if (!root.IsMap()) {
             validator.report(root, "Expected a manifest mapping.");
         } else {
-            validator.require_fields(root, {"PackageIdentifier", "PackageVersion", "ManifestType", "ManifestVersion"});
             const auto scalar = [&root](const char* key) -> std::string {
                 const auto value = root[key];
                 return value && value.IsScalar() ? value.Scalar() : "";
             };
+            const auto schema_version = scalar("ManifestVersion");
+            const bool modern = schema_version == "1.28.0";
             const auto type = scalar("ManifestType");
+            if (modern) {
+                auto schema_errors = validate_schema_128(root, type, document.source);
+                diagnostics.insert(diagnostics.end(), schema_errors.begin(), schema_errors.end());
+            } else {
+                validator.require_fields(root, {"PackageIdentifier", "PackageVersion", "ManifestType", "ManifestVersion"});
+            }
+            if (manifest_version.empty()) manifest_version = schema_version;
+            if (!schema_version.empty() && schema_version != manifest_version)
+                validator.report(root, "ManifestVersion differs across files.");
             const auto id = scalar("PackageIdentifier");
             const auto version = scalar("PackageVersion");
             if (identifier.empty()) identifier = id;
             if (package_version.empty()) package_version = version;
             if (!id.empty() && id != identifier) validator.report(root["PackageIdentifier"], "PackageIdentifier differs across files.");
             if (!version.empty() && version != package_version) validator.report(root["PackageVersion"], "PackageVersion differs across files.");
-            if (scalar("ManifestVersion") != "1.10.0") validator.report(root, "Supported ManifestVersion is 1.10.0.");
+            if (!modern && schema_version != "1.10.0")
+                validator.report(root, "Supported ManifestVersion values are 1.10.0 and 1.28.0.");
             if (type == "version") {
                 ++versions;
-                validator.require_fields(root, {"DefaultLocale"});
+                if (!modern) validator.require_fields(root, {"DefaultLocale"});
                 default_locale = scalar("DefaultLocale");
             } else if (type == "installer") {
                 ++installers;
-                validator.validate_installers(root, false);
+                if (!modern) validator.validate_installers(root, false);
             } else if (type == "defaultLocale" || type == "locale") {
-                validator.require_fields(root, {"PackageLocale"});
+                if (!modern) validator.require_fields(root, {"PackageLocale"});
                 const auto locale = scalar("PackageLocale");
                 locales.emplace_back(locale, &document);
                 if (type == "defaultLocale") {
                     ++defaults;
-                    validator.require_fields(root, {"Publisher", "PackageName", "License", "ShortDescription"});
+                    if (!modern) validator.require_fields(root, {"Publisher", "PackageName", "License", "ShortDescription"});
                 }
             } else {
                 validator.report(root, "Expected version, installer, defaultLocale, or locale ManifestType.");

@@ -1,0 +1,14 @@
+PackageIdentifier: Example.App
+PackageVersion: 1.0
+PackageLocale: en-US
+Publisher: Example
+PackageName: Example App
+License: MIT
+ShortDescription: Example application
+ManifestType: singleton
+ManifestVersion: 1.28.0
+InstallerType: exe
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://example.com/app.exe
+    InstallerSha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

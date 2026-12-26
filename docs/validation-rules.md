@@ -1,22 +1,39 @@
-# Validation coverage
+# Validation coverage / 検証範囲
 
-ReleaseGuard currently checks a subset of the WinGet 1.10.0 schemas.
+## 1.28.0
 
-- Required scalar fields and the singleton type and version
-- Package identifier components
-- Exactly one installer with required architecture, URL and SHA256 fields
-- Architecture values, URL scheme and SHA256 format
+The five Microsoft schemas for singleton, version, installer, defaultLocale
+and locale are bundled in [schemas/1.28.0](../schemas/1.28.0).
+The validator evaluates the schema keywords used by these files, including
+required fields, scalar constraints, enumerations, patterns, arrays and
+local references. Schema files are from
+[Microsoft winget-cli](https://github.com/microsoft/winget-cli/tree/master/schemas/JSON/manifests/v1.28.0)
+and are distributed under the [MIT license](../schemas/LICENSE-Microsoft.txt).
 
-For directories, ReleaseGuard reads immediate .yaml and .yml files and checks
-that there is exactly one version, installer and defaultLocale manifest.
-Additional locale manifests are accepted. Package identifiers and versions
-must agree across files, and DefaultLocale must match the default locale.
-Installer entries receive the same basic checks as singleton entries.
+YAML scalars are accepted as strings for string fields, including unquoted
+numeric-looking versions. Integer and boolean fields are checked separately.
+This implementation does not claim general JSON Schema support. Unknown
+properties are allowed where the schema permits them.
 
-This is an initial implementation. It does not implement the complete schema,
-all field constraints, installer type inheritance, or all multi-file rules.
-A successful result means the supported checks passed.
+## 1.10.0
 
-Reference [Microsoft singleton schema 1.10.0](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.10.0/manifest.singleton.1.10.0.json).
+Legacy support checks required fields, identifier components, installer
+architecture, URL scheme and SHA256 format. Coverage is partial.
 
-See also the [version](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.10.0/manifest.version.1.10.0.json), [installer](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.10.0/manifest.installer.1.10.0.json), and [default locale](https://github.com/microsoft/winget-cli/blob/master/schemas/JSON/manifests/v1.10.0/manifest.defaultLocale.1.10.0.json) schemas.
+## Directories
+
+A directory must contain one version, one installer and one defaultLocale
+manifest. Additional locale files are accepted. Package identifiers, package
+versions and manifest versions must agree across files. DefaultLocale must
+match the default locale's PackageLocale, and locale values must be unique.
+
+## Limitations / 制限
+
+Schema checks do not implement all WinGet client or community submission
+rules, including installer-type inheritance and all cross-field rules.
+A passing result does not guarantee acceptance by the community repository.
+
+1.28.0 は同梱した公式スキーマの制約を検証します。1.10.0 は基本的な項目の
+一部を検証します。WinGet クライアント固有の処理や提出時の追加要件には
+未対応のものがあります。詳細な操作方法は
+[日本語ガイド](cli.ja.md)と[英語ガイド](cli.en.md)を参照してください。

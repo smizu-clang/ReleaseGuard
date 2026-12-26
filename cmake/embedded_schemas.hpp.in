@@ -1,0 +1,9 @@
+#pragma once
+#include <string_view>
+namespace release_guard::schemas {
+inline constexpr std::string_view singleton = @SCHEMA_singleton@;
+inline constexpr std::string_view version = @SCHEMA_version@;
+inline constexpr std::string_view installer = @SCHEMA_installer@;
+inline constexpr std::string_view defaultLocale = @SCHEMA_defaultLocale@;
+inline constexpr std::string_view locale = @SCHEMA_locale@;
+}

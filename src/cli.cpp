@@ -15,7 +15,8 @@ void print_help(std::ostream& output) {
     output << "Usage: release-guard [--help | --version | validate FILE_OR_DIRECTORY]\n"
               "  --help     Show this help\n"
               "  --version  Show the version\n"
-              "  validate PATH  Validate a supported manifest file or directory\n";
+              "  validate PATH  Validate a manifest file or directory\n"
+              "Supported manifest versions: 1.28.0 and 1.10.0 (partial checks).\n";
 }
 }
 

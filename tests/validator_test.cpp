@@ -93,3 +93,41 @@ TEST(ManifestSet, ReportsInconsistentFields) {
     documents[2].root["PackageVersion"] = "2.0";
     EXPECT_EQ(release_guard::validate_manifest_set(documents).size(), 2u);
 }
+
+TEST(Schema128, AcceptsSingleton) {
+    auto root = YAML::Load(valid);
+    root["ManifestVersion"] = "1.28.0";
+    const auto errors = release_guard::validate_singleton(root, "modern.yaml");
+    for (const auto& error : errors) ADD_FAILURE() << error.message;
+}
+
+TEST(Schema128, ChecksNestedFieldsAndPatterns) {
+    auto root = YAML::Load(valid);
+    root["ManifestVersion"] = "1.28.0";
+    root["PackageLocale"] = "invalid_locale";
+    root["Installers"][0]["Architecture"] = "unknown";
+    root["Installers"][0]["InstallerSha256"] = "123";
+    const auto errors = release_guard::validate_singleton(root, "modern.yaml");
+    EXPECT_EQ(errors.size(), 3u);
+    for (const auto& error : errors) {
+        EXPECT_EQ(error.code, "RG300");
+        EXPECT_EQ(error.source, "modern.yaml");
+        EXPECT_GT(error.line, 0u);
+    }
+}
+
+TEST(Schema128, ChecksNewDesiredStateConfiguration) {
+    auto root = YAML::Load(valid);
+    root["ManifestVersion"] = "1.28.0";
+    root["DesiredStateConfiguration"]["DSCv3"]["Resources"] =
+        YAML::Load("[{Type: 'invalid'}]");
+    EXPECT_FALSE(release_guard::validate_singleton(root).empty());
+}
+
+TEST(Schema128, ChecksRequiredFieldsAndItemLimits) {
+    auto root = YAML::Load(valid);
+    root["ManifestVersion"] = "1.28.0";
+    root.remove("Publisher");
+    root["Installers"].push_back(root["Installers"][0]);
+    EXPECT_EQ(release_guard::validate_singleton(root).size(), 2u);
+}
