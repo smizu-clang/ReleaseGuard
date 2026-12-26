@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <filesystem>
 #include <sstream>
 #include <string_view>
 
@@ -34,4 +35,22 @@ TEST(Cli, InvalidArguments) {
     EXPECT_EQ(release_guard::run_cli(args, output, errors), 2);
     EXPECT_TRUE(output.str().empty());
     EXPECT_FALSE(errors.str().empty());
+}
+
+TEST(Cli, ValidatesManifestDirectory) {
+    const auto directory = std::filesystem::path(__FILE__).parent_path() / "fixtures" / "multi";
+    const auto path = directory.string();
+    const std::array<std::string_view, 2> args{"validate", path};
+    std::ostringstream output, errors;
+    EXPECT_EQ(release_guard::run_cli(args, output, errors), 0);
+    EXPECT_TRUE(errors.str().empty());
+    EXPECT_NE(output.str().find("passed"), std::string::npos);
+}
+
+TEST(Cli, ReportsMissingFile) {
+    const auto path = (std::filesystem::path(__FILE__) / "missing.yaml").string();
+    const std::array<std::string_view, 2> args{"validate", path};
+    std::ostringstream output, errors;
+    EXPECT_EQ(release_guard::run_cli(args, output, errors), 2);
+    EXPECT_NE(errors.str().find("RG103"), std::string::npos);
 }

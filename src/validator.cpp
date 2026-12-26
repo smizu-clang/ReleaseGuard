@@ -66,35 +66,35 @@ public:
                 continue;
             }
 
-        for (const auto& key : {"Architecture", "InstallerUrl", "InstallerSha256"}) {
-            required_scalar(installer, key);
-        }
-        const auto hash = installer["InstallerSha256"];
-        if (hash && hash.IsScalar()) {
-            const auto& value = hash.Scalar();
-            if (value.size() != 64 || !std::all_of(value.begin(), value.end(), [](unsigned char c) {
-                    return std::isxdigit(c) != 0;
-                })) {
-                error(hash, "InstallerSha256 must contain 64 hexadecimal characters.");
+            for (const auto& key : {"Architecture", "InstallerUrl", "InstallerSha256"}) {
+                required_scalar(installer, key);
             }
-        }
-        const auto url = installer["InstallerUrl"];
-        if (url && url.IsScalar()) {
-            auto value = url.Scalar();
-            std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-                return static_cast<char>(std::tolower(c));
-            });
-            if (!(value.starts_with("https://") && value.size() > 8) &&
-                !(value.starts_with("http://") && value.size() > 7)) {
-                error(url, "InstallerUrl must start with http:// or https:// and contain a host.");
+            const auto hash = installer["InstallerSha256"];
+            if (hash && hash.IsScalar()) {
+                const auto& value = hash.Scalar();
+                if (value.size() != 64 || !std::all_of(value.begin(), value.end(), [](unsigned char c) {
+                        return std::isxdigit(c) != 0;
+                    })) {
+                    error(hash, "InstallerSha256 must contain 64 hexadecimal characters.");
+                }
             }
-        }
-        const auto arch = installer["Architecture"];
-        constexpr std::array<std::string_view, 5> values{"x86", "x64", "arm", "arm64", "neutral"};
-        if (arch && arch.IsScalar() &&
-            std::find(values.begin(), values.end(), arch.Scalar()) == values.end()) {
-            error(arch, "Architecture must be x86, x64, arm, arm64, or neutral.");
-        }
+            const auto url = installer["InstallerUrl"];
+            if (url && url.IsScalar()) {
+                auto value = url.Scalar();
+                std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
+                    return static_cast<char>(std::tolower(c));
+                });
+                if (!(value.starts_with("https://") && value.size() > 8) &&
+                    !(value.starts_with("http://") && value.size() > 7)) {
+                    error(url, "InstallerUrl must start with http:// or https:// and contain a host.");
+                }
+            }
+            const auto arch = installer["Architecture"];
+            constexpr std::array<std::string_view, 5> values{"x86", "x64", "arm", "arm64", "neutral"};
+            if (arch && arch.IsScalar() &&
+                std::find(values.begin(), values.end(), arch.Scalar()) == values.end()) {
+                error(arch, "Architecture must be x86, x64, arm, arm64, or neutral.");
+            }
         }
     }
 
