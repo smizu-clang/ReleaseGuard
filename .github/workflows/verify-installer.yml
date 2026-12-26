@@ -1,0 +1,44 @@
+name: Verify release installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download published installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          gh release download $env:RELEASE_TAG --pattern "ReleaseGuard-$env:RELEASE_TAG-windows-x64.exe" --dir "$env:RUNNER_TEMP/installer"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test silent installation
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $installer = "$env:RUNNER_TEMP/installer/ReleaseGuard-$env:RELEASE_TAG-windows-x64.exe"
+          $process = Start-Process -FilePath $installer -ArgumentList '/S', '/D=C:\rg-install-test' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+          $exe = 'C:\rg-install-test\bin\release-guard.exe'
+          if (-not (Test-Path $exe)) { throw "Installed executable was not found." }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $exe validate tests/fixtures/singleton-1.28.yaml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
