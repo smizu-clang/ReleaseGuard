@@ -33,7 +33,21 @@ A CPack tar archive is not a PPA upload.
 See the [Launchpad upload guide](https://ubuntu.com/docs/launchpad/user/Packaging/PPA/Uploading/)
 and [Ubuntu packaging guide](https://ubuntu.com/project/docs/contributors/new-package/upload-packages-to-a-ppa/).
 
-No public release or PPA upload has been made as part of this setup.
+## Current status
+
+[v0.1.0](https://github.com/smizu-clang/ReleaseGuard/releases/tag/v0.1.0)
+is public. The WinGet submission is
+[PR #518030](https://github.com/microsoft/winget-pkgs/pull/518030).
+The manifest files are in [packaging/winget/0.1.0](../packaging/winget/0.1.0).
+
+Debian source packaging for Ubuntu 26.04 LTS (resolute) is in
+[debian](../debian). The maintainer address currently uses the GitHub
+no-reply identity. Confirm the appropriate Launchpad maintainer address
+before uploading. The source package has been generated locally without
+a signature. The PPA upload is pending.
+
+The target archive is
+[smizuno/releaseguard](https://launchpad.net/~smizuno/+archive/ubuntu/releaseguard).
 
 ## 日本語
 
@@ -46,3 +60,10 @@ Ubuntu PPA には Launchpad の所有者、PPA 名、対象 Ubuntu バージョ�
 登録済み OpenPGP 署名鍵が必要です。Debian ソースパッケージを作成して
 署名し、.changes ファイルをアップロードします。Launchpad がバイナリをビルドします。
 現在、公開リリースと PPA へのアップロードは未実施です。
+
+
+ReleaseGuard 0.1.0 を公開し、WinGet に
+[PR #518030](https://github.com/microsoft/winget-pkgs/pull/518030) を申請しました。
+Ubuntu 26.04 LTS 向けの Debian ソース構成を追加しました。
+PPA へのアップロードは未実施です。メンテナーのメールアドレスは
+現在 GitHub の noreply アドレスを使用しており、提出前に確認が必要です。

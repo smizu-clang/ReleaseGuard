@@ -1,0 +1,15 @@
+Source: releaseguard
+Section: devel
+Priority: optional
+Maintainer: smizu-clang <275465996+smizu-clang@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), cmake (>= 3.30), ninja-build, clang (>= 19), libyaml-cpp-dev, libgtest-dev
+Standards-Version: 4.7.2
+Homepage: https://github.com/smizu-clang/ReleaseGuard
+Rules-Requires-Root: no
+
+Package: releaseguard
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: WinGet manifest validation CLI
+ ReleaseGuard checks WinGet package manifests against supported schema
+ rules and reports diagnostics with file locations.

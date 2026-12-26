@@ -1,0 +1,5 @@
+releaseguard (0.1.0) resolute; urgency=medium
+
+  * Initial package for Ubuntu 26.04 LTS.
+
+ -- smizu-clang <275465996+smizu-clang@users.noreply.github.com>  Sat, 26 Dec 2026 22:16:07 +0900
