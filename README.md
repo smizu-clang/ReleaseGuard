@@ -66,3 +66,5 @@ Ninja、yaml-cpp、GoogleTest が必要です。上記のビルドコマンド�
 
 ReleaseGuard は [Apache License 2.0](LICENSE) です。同梱の Microsoft
 スキーマには [MIT ライセンス](schemas/LICENSE-Microsoft.txt)が適用されます。
+
+Distribution preparation is documented in [Distribution status](docs/distribution.md).
